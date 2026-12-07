@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Silah Evrimi 2D</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #0b0e14;
+            color: #ffffff;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+        canvas {
+            display: block;
+            background: radial-gradient(circle at center, #141b29 0%, #090c12 100%);
+        }
+        #ui {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .hud-box {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid #38bdf8;
+            padding: 10px 16px;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.25);
+        }
+        .bar-wrap {
+            width: 220px;
+            height: 14px;
+            background: #1e293b;
+            border-radius: 7px;
+            overflow: hidden;
+            margin-top: 5px;
+            border: 1px solid #334155;
+        }
+        #hp-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #ef4444, #f87171);
+            transition: width 0.15s;
+        }
+        #xp-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #34d399);
+            transition: width 0.15s;
+        }
+        #auto-btn {
+            pointer-events: auto;
+            background: #0284c7;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(2, 132, 199, 0.5);
+        }
+        #auto-btn:hover {
+            background: #0369a1;
+        }
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 12, 18, 0.88);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            text-align: center;
+            padding: 20px;
+        }
+        .hidden {
+            display: none !important;
+        }
+        h1 {
+            font-size: 2.8rem;
+            color: #38bdf8;
+            text-shadow: 0 0 20px rgba(56, 189, 248, 0.7);
+            margin-bottom: 10px;
+        }
+        p {
+            color: #cbd5e1;
+            margin-bottom: 24px;
+            font-size: 1.1rem;
+        }
+        .btn {
+            background: linear-gradient(135deg, #0ea5e9, #2563eb);
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.5);
+            transition: transform 0.15s;
+        }
+        .btn:hover {
+            transform: scale(1.05);
+        }
+        #cards {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 15px;
+        }
+        .card {
+            background: #1e293b;
+            border: 2px solid #38bdf8;
+            border-radius: 12px;
+            padding: 20px;
+            width: 230px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-8px);
+            background: #0f172a;
+            box-shadow: 0 0 25px rgba(56, 189, 248, 0.7);
+        }
+        .card h3 {
+            color: #38bdf8;
+            margin-bottom: 10px;
+            font-size: 1.25rem;
+        }
+        .card p {
+            font-size: 0.95rem;
+            margin-bottom: 0;
+            color: #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui">
+        <div class="hud-box">
+            <div><strong>CAN:</strong> <span id="hp-text">100/100</span></div>
+            <div class="bar-wrap"><div id="hp-bar"></div></div>
+            <div style="margin-top:8px;"><strong>SEVİYE <span id="lvl-text">1</span></strong> | SİLAH: <span id="wpn-text" style="color:#38bdf8;">Temel Tabanca</span></div>
+            <div class="bar-wrap"><div id="xp-bar"></div></div>
+        </div>
+        <div class="hud-box" style="text-align:right;">
+            <div style="font-size:1.1rem; margin-bottom:8px;">SKOR: <strong id="score-text" style="color:#fbbf24;">0</strong> | DALGA: <strong id="wave-text" style="color:#f43f5e;">1</strong></div>
+            <button id="auto-btn" tabindex="-1">OTO ATEŞ: AÇIK</button>
+        </div>
+    </div>
+
+    <div id="start-screen" class="overlay">
+        <h1>NEON SİLAH EVRİMİ</h1>
+        <p>WASD veya Yön Tuşları ile hareket et, Fare ile nişan al.<br>Düşmanları yok et, XP kristallerini topla ve silahını evrimleştir!</p>
+        <button class="btn" id="start-btn">OYUNA BAŞLA</button>
+    </div>
+
+    <div id="levelup-screen" class="overlay hidden">
+        <h1 style="color:#34d399;">SEVİYE ATLADIN!</h1>
+        <p>Silahını geliştirmek için bir evrim kartı seç:</p>
+        <div id="cards"></div>
+    </div>
+
+    <div id="gameover-screen" class="overlay hidden">
+        <h1 style="color:#ef4444;">OYUN BİTTİ</h1>
+        <p id="final-stats">Skor: 0</p>
+        <button class="btn" id="restart-btn">TEKRAR OYNA</button>
+    </div>
+
+    <canvas id="gameCanvas" tabindex="0"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        let gameState = 'MENU';
+        let activeCodes = {};
+        let activeKeys = {};
+        let mouse = { x: canvas.width / 2, y: canvas.height / 2, down: false };
+        let autoFire = true;
+
+        let player, bullets, enemies, gems, particles;
+        let score = 0;
+        let wave = 1;
+        let spawnTimer = 0;
+        let lastTime = 0;
+
+        // Hem fiziksel tuş kodu (e.code) hem de karakter (e.key) yakalama
+        window.addEventListener('keydown', e => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+            activeCodes[e.code] = true;
+            activeKeys[e.key] = true;
+        }, { passive: false });
+
+        window.addEventListener('keyup', e => {
+            activeCodes[e.code] = false;
+            activeKeys[e.key] = false;
+        });
+
+        // Pencere odağı kaybolursa takılı tuşları sıfırla
+        window.addEventListener('blur', () => {
+            activeCodes = {};
+            activeKeys = {};
+            mouse.down = false;
+        });
+
+        window.addEventListener('mousemove', e => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+        window.addEventListener('mousedown', () => mouse.down = true);
+        window.addEventListener('mouseup', () => mouse.down = false);
+
+        document.getElementById('auto-btn').addEventListener('click', (e) => {
+            autoFire = !autoFire;
+            e.target.innerText = `OTO ATEŞ: ${autoFire ? 'AÇIK' : 'KAPALI'}`;
+            e.target.blur();
+            canvas.focus();
+        });
+
+        document.getElementById('start-btn').addEventListener('click', startGame);
+        document.getElementById('restart-btn').addEventListener('click', startGame);
+
+        const upgrades = [
+            {
+                id: 'multishot',
+                name: 'Çoklu Namlu',
+                desc: 'Aynı anda ateşlenen mermi sayısını +1 artırır.',
+                apply: (p) => { p.weapon.count += 1; updateWeaponName(p); }
+            },
+            {
+                id: 'firerate',
+                name: 'Seri Ateş Mekanizması',
+                desc: 'Ateş etme hızını %25 artırır.',
+                apply: (p) => { p.weapon.cooldown = Math.max(0.06, p.weapon.cooldown * 0.75); updateWeaponName(p); }
+            },
+            {
+                id: 'damage',
+                name: 'Ağır Çekirdek',
+                desc: 'Mermi hasarını +15 artırır ve mermileri büyütür.',
+                apply: (p) => { p.weapon.damage += 15; p.weapon.bulletSize += 1.5; updateWeaponName(p); }
+            },
+            {
+                id: 'pierce',
+                name: 'Plazma Delici',
+                desc: 'Mermiler düşmanları delip geçer (+1 delme gücü).',
+                apply: (p) => { p.weapon.pierce += 1; p.weapon.color = '#a855f7'; updateWeaponName(p); }
+            },
+            {
+                id: 'explosive',
+                name: 'Patlayıcı Roket Başlığı',
+                desc: 'Mermiler çarptığında alan hasarı veren patlama oluşturur.',
+                apply: (p) => { p.weapon.explosive += 35; p.weapon.color = '#f97316'; updateWeaponName(p); }
+            },
+            {
+                id: 'speed_heal',
+                name: 'Nano Tamir & Hız',
+                desc: 'Canını tamamen doldurur ve hareket hızını artırır.',
+                apply: (p) => { p.hp = p.maxHp; p.speed += 35; }
+            }
+        ];
+
+        function updateWeaponName(p) {
+            let w = p.weapon;
+            if (w.explosive > 0 && w.pierce > 1) w.name = "Kıyamet Plazma Roketi";
+            else if (w.explosive > 0) w.name = "Patlayıcı Roketatar";
+            else if (w.pierce > 1) w.name = "Plazma Işın Tüfeği";
+            else if (w.count >= 4) w.name = "Ağır Pompalı Top";
+            else if (w.count >= 2) w.name = "Çift Namlulu Tarayıcı";
+            else if (w.cooldown < 0.2) w.name = "Hızlı Makineli";
+            else w.name = "Gelişmiş Tabanca";
+        }
+
+        function startGame() {
+            activeCodes = {};
+            activeKeys = {};
+
+            player = {
+                x: canvas.width / 2,
+                y: canvas.height / 2,
+                radius: 18,
+                speed: 260,
+                hp: 100,
+                maxHp: 100,
+                xp: 0,
+                nextXp: 50,
+                level: 1,
+                fireTimer: 0,
+                weapon: {
+                    name: 'Temel Tabanca',
+                    damage: 20,
+                    cooldown: 0.35,
+                    speed: 650,
+                    count: 1,
+                    spread: 0.14,
+                    pierce: 1,
+                    explosive: 0,
+                    bulletSize: 5,
+                    color: '#38bdf8'
+                }
+            };
+
+            bullets = [];
+            enemies = [];
+            gems = [];
+            particles = [];
+            score = 0;
+            wave = 1;
+            spawnTimer = 0;
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.add('hidden');
+            document.getElementById('levelup-screen').classList.add('hidden');
+
+            window.focus();
+            canvas.focus();
+
+            gameState = 'PLAYING';
+            lastTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function spawnEnemy() {
+            const side = Math.floor(Math.random() * 4);
+            let x, y;
+            if (side === 0) { x = Math.random() * canvas.width; y = -30; }
+            else if (side === 1) { x = canvas.width + 30; y = Math.random() * canvas.height; }
+            else if (side === 2) { x = Math.random() * canvas.width; y = canvas.height + 30; }
+            else { x = -30; y = Math.random() * canvas.height; }
+
+            const rand = Math.random();
+            let hp = 30 + wave * 12;
+            let speed = 95 + Math.random() * 35 + wave * 3;
+            let radius = 16;
+            let color = '#ef4444';
+            let xpVal = 15;
+
+            if (rand < 0.22 && wave >= 2) {
+                hp = 18 + wave * 6;
+                speed = 175 + wave * 5;
+                radius = 12;
+                color = '#eab308';
+                xpVal = 20;
+            } else if (rand > 0.85 && wave >= 3) {
+                hp = 110 + wave * 35;
+                speed = 55 + wave * 2;
+                radius = 26;
+                color = '#ec4899';
+                xpVal = 45;
+            }
+
+            enemies.push({ x, y, hp, maxHp: hp, speed, radius, color, xpVal, hitFlash: 0 });
+        }
+
+        function createParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = 50 + Math.random() * 180;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    life: 0.35 + Math.random() * 0.25,
+                    maxLife: 0.6,
+                    color,
+                    size: 2 + Math.random() * 3
+                });
+            }
+        }
+
+        function shoot() {
+            const baseAngle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+            const w = player.weapon;
+            const startAngle = baseAngle - ((w.count - 1) * w.spread) / 2;
+
+            for (let i = 0; i < w.count; i++) {
+                const angle = startAngle + i * w.spread;
+                bullets.push({
+                    x: player.x + Math.cos(angle) * 20,
+                    y: player.y + Math.sin(angle) * 20,
+                    vx: Math.cos(angle) * w.speed,
+                    vy: Math.sin(angle) * w.speed,
+                    damage: w.damage,
+                    pierce: w.pierce,
+                    explosive: w.explosive,
+                    radius: w.bulletSize,
+                    color: w.color,
+                    hitEnemies: []
+                });
+            }
+        }
+
+        function triggerLevelUp() {
+            gameState = 'LEVELUP';
+            activeCodes = {};
+            activeKeys = {};
+            const cardsContainer = document.getElementById('cards');
+            cardsContainer.innerHTML = '';
+
+            const shuffled = [...upgrades].sort(() => 0.5 - Math.random()).slice(0, 3);
+            shuffled.forEach(upg => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `<h3>${upg.name}</h3><p>${upg.desc}</p>`;
+                card.onclick = () => {
+                    upg.apply(player);
+                    document.getElementById('levelup-screen').classList.add('hidden');
+                    canvas.focus();
+                    gameState = 'PLAYING';
+                    lastTime = performance.now();
+                    requestAnimationFrame(gameLoop);
+                };
+                cardsContainer.appendChild(card);
+            });
+
+            document.getElementById('levelup-screen').classList.remove('hidden');
+        }
+
+        function update(dt) {
+            let dx = 0, dy = 0;
+            if (activeCodes['KeyW'] || activeCodes['ArrowUp'] || activeKeys['w'] || activeKeys['W']) dy -= 1;
+            if (activeCodes['KeyS'] || activeCodes['ArrowDown'] || activeKeys['s'] || activeKeys['S']) dy += 1;
+            if (activeCodes['KeyA'] || activeCodes['ArrowLeft'] || activeKeys['a'] || activeKeys['A']) dx -= 1;
+            if (activeCodes['KeyD'] || activeCodes['ArrowRight'] || activeKeys['d'] || activeKeys['D']) dx += 1;
+
+            if (dx !== 0 || dy !== 0) {
+                const len = Math.hypot(dx, dy);
+                player.x += (dx / len) * player.speed * dt;
+                player.y += (dy / len) * player.speed * dt;
+            }
+
+            player.x = Math.max(player.radius, Math.min(canvas.width - player.radius, player.x));
+            player.y = Math.max(player.radius, Math.min(canvas.height - player.radius, player.y));
+
+            player.fireTimer -= dt;
+            if ((autoFire || mouse.down) && player.fireTimer <= 0) {
+                shoot();
+                player.fireTimer = player.weapon.cooldown;
+            }
+
+            wave = 1 + Math.floor(score / 150);
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) {
+                spawnEnemy();
+                spawnTimer = Math.max(0.25, 1.3 - wave * 0.08);
+            }
+
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+
+                if (b.x < -50 || b.x > canvas.width + 50 || b.y < -50 || b.y > canvas.height + 50) {
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const e = enemies[j];
+                    if (b.hitEnemies.includes(e)) continue;
+
+                    const dist = Math.hypot(b.x - e.x, b.y - e.y);
+                    if (dist < b.radius + e.radius) {
+                        e.hp -= b.damage;
+                        e.hitFlash = 0.1;
+                        b.hitEnemies.push(e);
+                        b.pierce--;
+
+                        createParticles(b.x, b.y, b.color, 5);
+
+                        if (b.explosive > 0) {
+                            createParticles(b.x, b.y, '#f97316', 14);
+                            enemies.forEach(other => {
+                                if (other !== e && Math.hypot(b.x - other.x, b.y - other.y) < 75 + b.explosive) {
+                                    other.hp -= b.damage * 0.6;
+                                    other.hitFlash = 0.1;
+                                }
+                            });
+                        }
+
+                        if (b.pierce <= 0) {
+                            bullets.splice(i, 1);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                if (e.hitFlash > 0) e.hitFlash -= dt;
+
+                if (e.hp <= 0) {
+                    score += 10;
+                    createParticles(e.x, e.y, e.color, 12);
+                    gems.push({ x: e.x, y: e.y, xp: e.xpVal, radius: 6 });
+                    enemies.splice(i, 1);
+                    continue;
+                }
+
+                const angle = Math.atan2(player.y - e.y, player.x - e.x);
+                e.x += Math.cos(angle) * e.speed * dt;
+                e.y += Math.sin(angle) * e.speed * dt;
+
+                const distToPlayer = Math.hypot(player.x - e.x, player.y - e.y);
+                if (distToPlayer < player.radius + e.radius) {
+                    player.hp -= 25 * dt;
+                    if (player.hp <= 0) {
+                        player.hp = 0;
+                        gameState = 'GAMEOVER';
+                        document.getElementById('final-stats').innerText = `Skorun: ${score} | Ulaşılan Seviye: ${player.level} | Silah: ${player.weapon.name}`;
+                        document.getElementById('gameover-screen').classList.remove('hidden');
+                    }
+                }
+            }
+
+            for (let i = gems.length - 1; i >= 0; i--) {
+                const g = gems[i];
+                const dist = Math.hypot(player.x - g.x, player.y - g.y);
+
+                if (dist < 130) {
+                    const angle = Math.atan2(player.y - g.y, player.x - g.x);
+                    g.x += Math.cos(angle) * 320 * dt;
+                    g.y += Math.sin(angle) * 320 * dt;
+                }
+
+                if (dist < player.radius + g.radius) {
+                    player.xp += g.xp;
+                    gems.splice(i, 1);
+
+                    if (player.xp >= player.nextXp) {
+                        player.xp -= player.nextXp;
+                        player.level++;
+                        player.nextXp = Math.floor(player.nextXp * 1.35);
+                        triggerLevelUp();
+                    }
+                }
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            document.getElementById('hp-text').innerText = `${Math.ceil(player.hp)}/${player.maxHp}`;
+            document.getElementById('hp-bar').style.width = `${(player.hp / player.maxHp) * 100}%`;
+            document.getElementById('lvl-text').innerText = player.level;
+            document.getElementById('wpn-text').innerText = player.weapon.name;
+            document.getElementById('xp-bar').style.width = `${(player.xp / player.nextXp) * 100}%`;
+            document.getElementById('score-text').innerText = score;
+            document.getElementById('wave-text').innerText = wave;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+            ctx.lineWidth = 1;
+            const gridSize = 50;
+            for (let x = 0; x < canvas.width; x += gridSize) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += gridSize) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+            }
+
+            gems.forEach(g => {
+                ctx.fillStyle = '#10b981';
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = '#10b981';
+                ctx.beginPath();
+                ctx.arc(g.x, g.y, g.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            bullets.forEach(b => {
+                ctx.fillStyle = b.color;
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = b.color;
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            enemies.forEach(e => {
+                ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = e.color;
+                ctx.beginPath();
+                ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            particles.forEach(p => {
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            const aimAngle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            ctx.rotate(aimAngle);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.shadowBlur = 0;
+            ctx.fillRect(10, -5, 18, 10);
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.shadowBlur = 18;
+            ctx.shadowColor = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            ctx.shadowBlur = 0;
+        }
+
+        function gameLoop(timestamp) {
+            if (gameState !== 'PLAYING') return;
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            update(dt);
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+</html>
